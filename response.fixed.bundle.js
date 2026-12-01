@@ -1,6 +1,7 @@
 console.log('Date: 2026/11/16 23:08:03');
 console.log('Version: wk3-field-trace-20261201-1308');
 console.log('response.fixed.bundle.js');
+console.log("ColorfulClouds WK3 final normalizer active");
 console.log("WK3 field trace active");
 console.log(' iRingo: 🌤 WeatherKit β');
 /* https://NSRingo.github.io/guide/Weather/weather-kit */
@@ -11797,6 +11798,62 @@ async function Response($request, $response) {
  * @param {any} enviroments - 环境变量
  * @returns {Promise<any>} 注入后的当前天气数据
  */
+
+function NormalizeColorfulCloudsWK3(product) {
+    const range = value => {
+        if (typeof value === "number")
+            return { expected: value, minimum: value, maximum: value };
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+            const expected = Number(value.expected ?? 0);
+            return {
+                expected,
+                minimum: Number(value.minimum ?? expected),
+                maximum: Number(value.maximum ?? expected)
+            };
+        }
+        return { expected: 0, minimum: 0, maximum: 0 };
+    };
+    const common = item => {
+        if (!item || typeof item !== "object") return;
+        if (Number.isFinite(item.windDirection))
+            item.windDirection = Math.round(item.windDirection);
+        if ("precipitationType" in item) {
+            let value = item.precipitationType;
+            if (Array.isArray(value)) value = value[0];
+            item.precipitationType =
+                (!value || value === "CLEAR") ? "NONE" : value;
+        }
+    };
+    const period = item => {
+        if (!item || typeof item !== "object") return;
+        common(item);
+        if ("precipitationAmount" in item)
+            item.precipitationAmount = range(item.precipitationAmount);
+        if ("snowfallAmount" in item)
+            item.snowfallAmount = range(item.snowfallAmount);
+    };
+    if (!product || typeof product !== "object") return product;
+    common(product);
+    if (Array.isArray(product.days)) {
+        for (const day of product.days) {
+            period(day);
+            period(day.daytimeForecast);
+            period(day.overnightForecast);
+            period(day.restOfDayForecast);
+        }
+    }
+    if (Array.isArray(product.hours))
+        for (const hour of product.hours) period(hour);
+    if (product.metadata && typeof product.metadata === "object") {
+        product.metadata.providerName = "彩云天气";
+        product.metadata.providerLogo =
+            "https://raw.githubusercontent.com/NSRingo/WeatherKit/main/images/icon/v3/ColorfulClouds.png";
+        product.metadata.attributionUrl = "https://www.caiyunapp.com/h5";
+        product.metadata.temporarilyUnavailable = false;
+    }
+    return product;
+}
+
 async function InjectCurrentWeather(currentWeather, Settings, enviroments) {
     Console.info("☑️ InjectCurrentWeather");
     if (!Settings?.Weather?.Replace?.includes(enviroments.country)) {
@@ -11825,6 +11882,7 @@ async function InjectCurrentWeather(currentWeather, Settings, enviroments) {
         //Console.debug(`currentWeather: ${JSON.stringify(currentWeather, null, 2)}`);
     }
     Console.info("✅ InjectCurrentWeather");
+    currentWeather = NormalizeColorfulCloudsWK3(currentWeather);
     return currentWeather;
 }
 
@@ -11866,6 +11924,7 @@ async function InjectForecastDaily(forecastDaily, Settings, enviroments) {
         //Console.debug(`forecastDaily: ${JSON.stringify(forecastDaily, null, 2)}`);
     }
     Console.info("✅ InjectForecastDaily");
+    forecastDaily = NormalizeColorfulCloudsWK3(forecastDaily);
     return forecastDaily;
 }
 
@@ -11907,6 +11966,7 @@ async function InjectForecastHourly(forecastHourly, Settings, enviroments) {
         //Console.debug(`forecastHourly: ${JSON.stringify(forecastHourly, null, 2)}`);
     }
     Console.info("✅ InjectForecastHourly");
+    forecastHourly = NormalizeColorfulCloudsWK3(forecastHourly);
     return forecastHourly;
 }
 
@@ -11946,6 +12006,7 @@ async function InjectForecastNextHour(forecastNextHour, Settings, enviroments) {
         Console.debug(`forecastNextHour: ${JSON.stringify(forecastNextHour, null, 2)}`);
     }
     Console.info("✅ InjectForecastNextHour");
+    forecastNextHour = NormalizeColorfulCloudsWK3(forecastNextHour);
     return forecastNextHour;
 }
 
