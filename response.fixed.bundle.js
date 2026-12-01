@@ -1,7 +1,7 @@
 console.log('Date: 2026/11/16 23:08:03');
-console.log('Version: clear-enum-fix-20261201-1315');
+console.log('Version: forced-colorful-20261201-1336');
 console.log('response.fixed.bundle.js');
-console.log("Colorful enum clear fix active");
+console.log("Forced colorful config active");
 console.log("ColorfulClouds WK3 final normalizer active");
 console.log("WK3 field trace active");
 console.log(' iRingo: 🌤 WeatherKit β');
@@ -11417,6 +11417,18 @@ function setENV(name, platforms, database) {
     string2array("Weather.Replace");
     string2array("AirQuality.Current.Index.Replace");
     string2array("AirQuality.Current.Pollutants.Units.Replace");
+
+    // [iRingo 彩云强制配置] 在参数解析后无条件覆盖，彻底绕开 Loon argument 位置错位。
+    // 无论插件参数面板保存了什么旧值，这里保证全部数据集和数据源都走彩云。
+    Settings.DataSets = ["airQuality", "currentWeather", "forecastDaily", "forecastHourly", "forecastNextHour", "weatherAlerts"];
+    Settings.Weather = { ...(Settings.Weather || {}), Replace: ["CN"], Provider: "ColorfulClouds" };
+    Settings.NextHour = { ...(Settings.NextHour || {}), Provider: "ColorfulClouds" };
+    Settings.WeatherAlerts = { ...(Settings.WeatherAlerts || {}), Provider: "ColorfulClouds" };
+    Settings.AirQuality = Lodash.merge({}, Settings.AirQuality || {}, {
+        Current: { Pollutants: { Provider: "ColorfulClouds" } }
+    });
+    Settings.LogLevel = "DEBUG";
+    Console.info("[iRingo] 彩云强制配置已生效", `DataSets=${Settings.DataSets.join(",")}`);
     /***************** Caches *****************/
     //Console.debug(`typeof Caches: ${typeof Caches}`, `Caches: ${JSON.stringify(Caches)}`);
     /***************** Configs *****************/
