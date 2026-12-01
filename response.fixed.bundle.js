@@ -1,6 +1,7 @@
 console.log('Date: 2026/11/16 23:08:03');
-console.log('Version: wk3-field-trace-20261201-1308');
+console.log('Version: clear-enum-fix-20261201-1315');
 console.log('response.fixed.bundle.js');
+console.log("Colorful enum clear fix active");
 console.log("ColorfulClouds WK3 final normalizer active");
 console.log("WK3 field trace active");
 console.log(' iRingo: 🌤 WeatherKit β');
@@ -11821,7 +11822,7 @@ function NormalizeColorfulCloudsWK3(product) {
             let value = item.precipitationType;
             if (Array.isArray(value)) value = value[0];
             item.precipitationType =
-                (!value || value === "CLEAR") ? "NONE" : value;
+                (!value || value === "NONE" || value === "CLEAR") ? "CLEAR" : value;
         }
     };
     const period = item => {
