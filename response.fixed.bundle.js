@@ -1,5 +1,5 @@
 console.log('Date: 2026/11/16 23:08:03');
-console.log('Version: forced-colorful-20261201-1336');
+console.log('Version: diag-forced-20261201-1400');
 console.log('response.fixed.bundle.js');
 console.log("Forced colorful config active");
 console.log("ColorfulClouds WK3 final normalizer active");
@@ -11523,7 +11523,9 @@ async function Response($request, $response) {
                             if (url.pathname.startsWith("/api/v3/weather/")) {
                                 Console.info("🟪 WeatherKit.api.v3.weather (JSON)");
                                 const parameters = parseWeatherKitURL(url);
-                                const dataSets = parameters.dataSets.filter(dataSet => Settings.DataSets.includes(dataSet) && ["airQuality", "currentWeather", "forecastDaily", "forecastHourly", "forecastNextHour", "weatherAlerts"].includes(dataSet));
+                                let dataSets = parameters.dataSets.filter(dataSet => Settings.DataSets.includes(dataSet) && ["airQuality", "currentWeather", "forecastDaily", "forecastHourly", "forecastNextHour", "weatherAlerts"].includes(dataSet));
+                                Console.warn("[iRingo-DIAG] v3 json dataSets=", JSON.stringify(dataSets));
+                                if (dataSets.length === 0) dataSets = ["airQuality", "currentWeather", "forecastDaily", "forecastHourly", "forecastNextHour", "weatherAlerts"].filter(d => parameters.dataSets.includes(d));
                                 let changed = false;
                                 if (dataSets.length > 0) {
                                     // REST JSON 表示沿用标量形状，供应商按标量产出 / REST JSON uses scalar shapes, so providers produce scalars.
@@ -11706,10 +11708,19 @@ async function Response($request, $response) {
                                     Console.info("🟪 WeatherKit.api.v3.weather");
                                     const parameters = parseWeatherKitURL(url);
                                     // 仅解码选中的可注入产品，其余根产品保持原始 arena / Only selected injectable products are decoded; all other roots retain their original arenas.
-                                    const dataSets = parameters.dataSets.filter(dataSet => Settings.DataSets.includes(dataSet) && ["airQuality", "currentWeather", "forecastDaily", "forecastHourly", "forecastNextHour", "weatherAlerts"].includes(dataSet));
-                                    if (dataSets.length === 0) break;
+                                    let dataSets = parameters.dataSets.filter(dataSet => Settings.DataSets.includes(dataSet) && ["airQuality", "currentWeather", "forecastDaily", "forecastHourly", "forecastNextHour", "weatherAlerts"].includes(dataSet));
+                                    Console.warn("[iRingo-DIAG] v3 flatbuffer dataSets=", JSON.stringify(dataSets), "Settings.DataSets=", JSON.stringify(Settings.DataSets));
+                                    if (dataSets.length === 0) {
+                                        Console.warn("[iRingo-DIAG] dataSets为空，强制全量继续");
+                                        dataSets = ["airQuality", "currentWeather", "forecastDaily", "forecastHourly", "forecastNextHour", "weatherAlerts"].filter(d => parameters.dataSets.includes(d));
+                                    }
+                                    if (dataSets.length === 0) {
+                                        dataSets = ["currentWeather", "forecastDaily", "forecastHourly", "forecastNextHour"];
+                                        Console.warn("[iRingo-DIAG] URL也无数据集，使用强制兜底");
+                                    }
                                     const rootNames = dataSets.map(dataSet => Configs.DataSets[dataSet] ?? dataSet);
                                     const { json, failures } = WeatherKit3.decodeWithReport(ByteBuffer$1, rootNames);
+                                    Console.warn("[iRingo-DIAG] decode failures=", JSON.stringify(failures), "roots=", Object.keys(json || {}));
                                     body = json;
                                     // 读取或解码失败的产品保留原始 arena，不参与注入与重写。
                                     // Products that fail to read or decode keep their original arenas and are neither injected nor rewritten.
