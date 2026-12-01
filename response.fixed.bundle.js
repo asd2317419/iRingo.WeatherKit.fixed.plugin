@@ -1,5 +1,5 @@
 console.log('Date: 2026/11/16 23:08:03');
-console.log('Version: diag-forced-20261201-1400');
+console.log('Version: colorful-logofix-20261201-1510');
 console.log('response.fixed.bundle.js');
 console.log("Forced colorful config active");
 console.log("ColorfulClouds WK3 final normalizer active");
@@ -4909,6 +4909,9 @@ function providerNameToLogo(providerName, version = "v2") {
         return;
     }
     let providerLogo;
+    // [iRingo logo 修复] 仓库只有 v1/v2 图标（v3 目录不存在 → 原 URL 404）；改走 fastly jsDelivr CDN，v3 统一降级用 v2 图标。
+    const iconVersion = version === "v1" ? "v1" : "v2";
+    const iconBase = `https://fastly.jsdelivr.net/gh/NSRingo/WeatherKit@main/images/icon/${iconVersion}`;
     switch (normalizedProviderName) {
         case "WAQI":
         case "World Air Quality Index Project":
@@ -4917,17 +4920,17 @@ function providerNameToLogo(providerName, version = "v2") {
                     providerLogo = "https://waqi.info/images/logo.png";
                     break;
                 case "v2":
-                    providerLogo = `https://raw.githubusercontent.com/NSRingo/WeatherKit/main/images/icon/${version}/WAQI.png`;
+                    providerLogo = `${iconBase}/WAQI.png`;
                     break;
             }
             break;
         case "ColofulClouds":
         case "彩云天气":
-            providerLogo = `https://raw.githubusercontent.com/NSRingo/WeatherKit/main/images/icon/${version}/ColorfulClouds.png`;
+            providerLogo = `${iconBase}/ColorfulClouds.png`;
             break;
         case "气象在线":
         case "WeatherOL":
-            providerLogo = `https://raw.githubusercontent.com/NSRingo/WeatherKit/main/images/icon/${version}/WeatherOL.png`;
+            providerLogo = `${iconBase}/WeatherOL.png`;
             break;
         case "QWeather":
         case "和风天气":
@@ -11425,7 +11428,10 @@ function setENV(name, platforms, database) {
     Settings.NextHour = { ...(Settings.NextHour || {}), Provider: "ColorfulClouds" };
     Settings.WeatherAlerts = { ...(Settings.WeatherAlerts || {}), Provider: "ColorfulClouds" };
     Settings.AirQuality = Lodash.merge({}, Settings.AirQuality || {}, {
-        Current: { Pollutants: { Provider: "ColorfulClouds" } }
+        Current: {
+            Pollutants: { Provider: "ColorfulClouds" },
+            Index: { Provider: "ColorfulCloudsUS" }
+        }
     });
     Settings.LogLevel = "DEBUG";
     Console.info("[iRingo] 彩云强制配置已生效", `DataSets=${Settings.DataSets.join(",")}`);
