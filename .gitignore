@@ -1,3 +1,4 @@
 *.log
 *.new
 .DS_Store
+/tmp_*
