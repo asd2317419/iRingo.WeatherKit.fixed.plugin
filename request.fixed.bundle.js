@@ -9368,13 +9368,27 @@ function parseWeatherKitURL(url = new URL($request.url)) {
             result.language = localeParts.join("-") || undefined;
             result.latitude = parameters?.latitude;
             result.longitude = parameters?.longitude;
-            result.country = url.searchParams.get("country")?.toUpperCase() || localeCountry;
+            result.country = url.searchParams.get("country")?.toUpperCase() || countryFromCoordinates(result.latitude, result.longitude) || localeCountry;
             result.dataSets = url.searchParams.get("dataSets")?.split(",") || [];
             break;
         }
     }
     Console.info("✅ parseWeatherKitURL", `🟧version: ${result.version} 🟧language: ${result.language} 🟧country: ${result.country}`, `🟧latitude: ${result.latitude} 🟧longitude: ${result.longitude}`);
     return result;
+}
+
+// 依据坐标兜底推断国家/地区。
+// Fallback: infer country/region from coordinates when the request carries no country parameter.
+// 场景：美区 Apple ID + 简体中文时，group／widget 请求可能带 zh-Hans-US/经纬度但不带 country，
+// 若按 locale 判定会成 US，导致 Minutely 判定 Unsupported country 而缺失未来一小时降水。
+function countryFromCoordinates(latitude, longitude) {
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    if (lat >= 22.13 && lat <= 22.58 && lon >= 113.82 && lon <= 114.41) return "HK";
+    if (lat >= 22.09 && lat <= 22.25 && lon >= 113.52 && lon <= 113.65) return "MO";
+    if (lat >= 21.7 && lat <= 25.4 && lon >= 119.3 && lon <= 122.1) return "TW";
+    if (lat >= 18 && lat <= 54 && lon >= 73 && lon <= 135) return "CN";
 }
 
 /**
